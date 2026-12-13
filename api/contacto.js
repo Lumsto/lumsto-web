@@ -56,10 +56,11 @@ export async function POST(request) {
     return responder(400, { error: 'No pudimos enviar tus datos.' });
   }
 
-  // Robots: completan el campo oculto o envían en menos de 3 segundos. Se les contesta que
+  // Robots: completan el campo oculto o envían en menos de 3 segundos (o con una página de hace más de un día). Se les contesta que
   // salió bien, para que no insistan, pero no se manda nada.
   const cargada = Number(datos.t);
-  if (limpiar(datos.sitio, 200) !== '' || !cargada || Date.now() - cargada < 3000) {
+  const espera = Date.now() - cargada;
+  if (limpiar(datos.sitio, 200) !== '' || !cargada || espera < 3000 || espera > 86_400_000) {
     return responder(200, { ok: true });
   }
 
