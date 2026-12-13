@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-AR">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,6 +85,29 @@
   footer a { text-decoration: none; opacity: .85; }
   footer a:hover { opacity: 1; text-decoration: underline; }
   .inactivo, .inactivo:hover { cursor: default; border-color: rgba(255,255,255,.4); }
+
+  /* Formulario de contacto */
+  html { scroll-behavior: smooth; }
+  .formulario { max-width: 640px; }
+  .campos { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
+  @media (min-width: 720px) { .campos { grid-template-columns: 1fr 1fr; } .campos .ancho { grid-column: 1 / -1; } }
+  .campos label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 700; }
+  .opcional { font-weight: 400; opacity: .7; }
+  .campos input, .campos textarea {
+    font: inherit; font-weight: 400; font-size: 16px; color: var(--grafito);
+    background: var(--blanco); border: 1px solid var(--gris); border-radius: var(--radio);
+    padding: 12px 16px; width: 100%;
+  }
+  .campos textarea { resize: vertical; }
+  .campos input:focus, .campos textarea:focus { outline: 2px solid var(--ambar); outline-offset: 0; border-color: var(--ambar); }
+  .campos input[aria-invalid="true"] { border-color: var(--ambar); outline: 2px solid var(--ambar); }
+  .trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .aviso { font-size: 14px; opacity: .8; margin: 0 0 24px; }
+  .formulario button { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+  .formulario button[disabled] { opacity: .6; cursor: default; }
+  .estado { margin: 16px 0 0; min-height: 24px; }
+  .gracias h3 { font-size: 20px; margin: 0 0 8px; }
+  .gracias p { margin: 0; }
 </style>
 </head>
 <body>
@@ -94,7 +117,7 @@
     <nav class="barra">
       <img src="marca/logo-inverso.svg" alt="Lumsto" width="180" height="68">
       <div class="acciones">
-        <a class="enlace-contacto" href="mailto:soporte@lumsto.com?subject=Quiero%20conocer%20Lumsto">Contacto</a>
+        <a class="enlace-contacto" href="#contacto">Contacto</a>
         <!-- Login activado el 12-12-2026: lumsto.app pide entrar y lleva a la pantalla de ingreso (login.lumsto.app). -->
         <a class="boton boton-borde" href="https://lumsto.app">Login</a>
       </div>
@@ -103,7 +126,7 @@
       <div class="acento"></div>
       <h1>Toda tu información, en un mismo lugar.</h1>
       <p>Lumsto junta los números de tu empresa que hoy están repartidos en planillas y sistemas, para que veas cómo viene el negocio sin esperar el informe de fin de mes.</p>
-      <a class="boton" href="mailto:soporte@lumsto.com?subject=Quiero%20conocer%20Lumsto">Escribinos</a>
+      <a class="boton" href="#contacto">Escríbenos</a>
     </div>
   </div>
 </header>
@@ -112,11 +135,11 @@
   <section>
     <div class="contenedor">
       <h2>De lo general al detalle.</h2>
-      <p class="bajada">Empezás por la empresa, entrás a cada proyecto o área y llegás al último dato. Siempre con los mismos números.</p>
+      <p class="bajada">Empiezas por la empresa, entras a cada proyecto o área y llegas al último dato. Siempre con los mismos números.</p>
       <div class="grilla">
         <div class="tarjeta">
           <h3>Lo importante, a la vista</h3>
-          <p>Los números que mirás todos los días, juntos en una sola pantalla y siempre actualizados.</p>
+          <p>Los números que miras todos los días, juntos en una sola pantalla y siempre actualizados.</p>
         </div>
         <div class="tarjeta">
           <h3>Del total al detalle</h3>
@@ -136,23 +159,50 @@
 
   <section class="fondo-marfil">
     <div class="contenedor">
-      <h2>Trabaja con lo que ya usás.</h2>
+      <h2>Trabaja con lo que ya usas.</h2>
       <p class="bajada">Lumsto no reemplaza tus sistemas ni tus planillas: los lee.</p>
       <ul class="lista">
         <li><strong>Se conecta a tus planillas y sistemas.</strong> Lee la información donde ya está, en modo solo lectura.</li>
-        <li><strong>Tus datos quedan con vos.</strong> La información del negocio sigue en tus sistemas y en tu nube. Lumsto guarda lo mínimo para funcionar.</li>
+        <li><strong>Tus datos quedan contigo.</strong> La información del negocio sigue en tus sistemas y en tu nube. Lumsto guarda lo mínimo para funcionar.</li>
         <li><strong>Cada persona ve lo que le corresponde.</strong> Permisos por persona, e ingreso con verificación.</li>
         <li><strong>En la computadora y en el celular.</strong> Para consultar un número en una reunión o estés donde estés.</li>
       </ul>
     </div>
   </section>
 
-  <section class="cierre">
+  <section class="cierre" id="contacto">
     <div class="contenedor">
       <div class="acento"></div>
       <h2>Estamos armando la primera versión.</h2>
-      <p>La estamos construyendo junto a empresas que quieren dejar de perseguir números. Si querés verla o sumarte a la prueba, escribinos.</p>
-      <a class="boton" href="mailto:soporte@lumsto.com?subject=Quiero%20conocer%20Lumsto">soporte@lumsto.com</a>
+      <p>La estamos construyendo junto a empresas que quieren dejar de perseguir números. Si quieres verla o sumarte a la prueba, déjanos tus datos y te escribimos.</p>
+      <form class="formulario" id="formulario" action="https://lumsto-web.vercel.app/api/contacto" method="post" novalidate>
+        <div class="campos">
+          <label>Nombre
+            <input name="nombre" type="text" autocomplete="name" maxlength="100" required>
+          </label>
+          <label>Mail
+            <input name="email" type="email" autocomplete="email" maxlength="200" required>
+          </label>
+          <label><span>Empresa <span class="opcional">(opcional)</span></span>
+            <input name="empresa" type="text" autocomplete="organization" maxlength="150">
+          </label>
+          <label class="ancho"><span>Mensaje <span class="opcional">(opcional)</span></span>
+            <textarea name="mensaje" rows="4" maxlength="2000"></textarea>
+          </label>
+          <!-- Trampa para robots: las personas no ven este campo. -->
+          <label class="trampa" aria-hidden="true">No completar
+            <input name="sitio" type="text" tabindex="-1" autocomplete="off">
+          </label>
+          <input name="t" type="hidden" value="">
+        </div>
+        <p class="aviso">Usamos estos datos solo para responderte y no los compartimos con nadie. Puedes pedir que los borremos escribiendo a <a href="mailto:soporte@lumsto.com">soporte@lumsto.com</a>.</p>
+        <button class="boton" type="submit">Enviar</button>
+        <p class="estado" id="estado" role="status" aria-live="polite"></p>
+      </form>
+      <div class="gracias" id="gracias" hidden tabindex="-1">
+        <h3>Gracias, ya recibimos tus datos.</h3>
+        <p>Te escribimos pronto.</p>
+      </div>
     </div>
   </section>
 </main>
@@ -164,5 +214,47 @@
   </div>
 </footer>
 
+<script>
+(function () {
+  var form = document.getElementById('formulario');
+  var estado = document.getElementById('estado');
+  var boton = form.querySelector('button');
+  form.t.value = String(Date.now());
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    estado.textContent = '';
+    var faltan = [];
+    [form.nombre, form.email].forEach(function (c) {
+      var ok = c.value.trim() !== '' && (c.type !== 'email' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.value.trim()));
+      c.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      if (!ok) faltan.push(c);
+    });
+    if (faltan.length) {
+      estado.textContent = 'Completa tu nombre y un mail válido.';
+      faltan[0].focus();
+      return;
+    }
+    boton.disabled = true;
+    boton.textContent = 'Enviando…';
+    var datos = {};
+    new FormData(form).forEach(function (v, k) { datos[k] = v; });
+    // La página está en GitHub Pages; los envíos los recibe el proyecto lumsto-web de Vercel.
+    fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.j.error || '');
+        form.hidden = true;
+        var g = document.getElementById('gracias');
+        g.hidden = false;
+        g.focus();
+      })
+      .catch(function (err) {
+        estado.textContent = err.message || 'No pudimos enviar tus datos. Prueba de nuevo o escríbenos a soporte@lumsto.com.';
+        boton.disabled = false;
+        boton.textContent = 'Enviar';
+      });
+  });
+})();
+</script>
 </body>
 </html>
