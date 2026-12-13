@@ -42,14 +42,27 @@ function esMail(v) {
   return local.length <= 64 && !local.startsWith('.') && !local.endsWith('.') && !local.includes('..');
 }
 
-function revisar({ nombre, email, empresa, mensaje }) {
+function revisar({ nombre, email, empresa, whatsapp, codigo, pais, mensaje }) {
   if (!nombre) return 'Escribe tu nombre.';
   if (!/^[\p{L}][\p{L}\p{M}' .-]*$/u.test(nombre) || (nombre.match(/\p{L}/gu) || []).length < 2) return 'Escribe tu nombre solo con letras.';
   if (!email) return 'Escribe tu mail.';
   if (!esMail(email)) return 'Escribe un mail válido, por ejemplo nombre@empresa.com.';
   if (empresa && (empresa.length < 2 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,&'()\/+-]*$/u.test(empresa))) return 'Revisa el nombre de la empresa: letras, números y signos comunes.';
+  if (whatsapp) {
+    if (!/^\+[1-9][0-9]{0,3}$/.test(codigo) || !/^[A-Z]{2}$/.test(pais)) return 'Elige el país del número de WhatsApp.';
+    if (!/^[0-9 ()-]+$/.test(whatsapp)) return 'Escribe solo números, sin el código del país.';
+    const digitos = whatsapp.replace(/\D/g, '');
+    if (digitos.length < 6 || codigo.length - 1 + digitos.length > 15) return 'Revisa el número: parece incompleto o demasiado largo.';
+  }
   if (mensaje.length > 2000) return 'El mensaje puede tener hasta 2000 caracteres.';
   return '';
+}
+
+// Link para abrir el chat. Saca el 0 de larga distancia y, en Argentina, agrega el 9 de los celulares.
+function linkWhatsapp(codigo, numero, pais) {
+  let d = numero.replace(/\D/g, '').replace(/^0+/, '');
+  if (pais === 'AR' && !d.startsWith('9')) d = `9${d}`;
+  return `https://wa.me/${codigo.slice(1)}${d}`;
 }
 
 export function OPTIONS(request) {
@@ -100,9 +113,12 @@ export async function POST(request) {
   const nombre = unaLinea(limpiar(datos.nombre, 100));
   const email = unaLinea(limpiar(datos.email, 200));
   const empresa = unaLinea(limpiar(datos.empresa, 150));
+  const whatsapp = unaLinea(limpiar(datos.whatsapp, 20));
+  const codigo = unaLinea(limpiar(datos.codigo, 5));
+  const pais = unaLinea(limpiar(datos.pais, 2));
   const mensaje = limpiar(datos.mensaje, 2000);
 
-  const error = revisar({ nombre, email, empresa, mensaje });
+  const error = revisar({ nombre, email, empresa, whatsapp, codigo, pais, mensaje });
   if (error) return responder(400, { error }, origen);
 
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'sin-ip';
@@ -121,6 +137,7 @@ export async function POST(request) {
     '',
     `Nombre: ${nombre}`,
     `Mail: ${email}`,
+    `WhatsApp: ${whatsapp ? `${codigo} ${whatsapp} (${pais}) · ${linkWhatsapp(codigo, whatsapp, pais)}` : '(no lo puso)'}`,
     `Empresa: ${empresa || '(no la puso)'}`,
     '',
     'Mensaje:',
