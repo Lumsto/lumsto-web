@@ -175,7 +175,7 @@
       <div class="acento"></div>
       <h2>Estamos armando la primera versión.</h2>
       <p>La estamos construyendo junto a empresas que quieren dejar de perseguir números. Si quieres verla o sumarte a la prueba, déjanos tus datos y te escribimos.</p>
-      <form class="formulario" id="formulario" action="/api/contacto" method="post" novalidate>
+      <form class="formulario" id="formulario" action="https://lumsto-web.vercel.app/api/contacto" method="post" novalidate>
         <div class="campos">
           <label>Nombre
             <input name="nombre" type="text" autocomplete="name" maxlength="100" required>
@@ -238,7 +238,8 @@
     boton.textContent = 'Enviando…';
     var datos = {};
     new FormData(form).forEach(function (v, k) { datos[k] = v; });
-    fetch('/api/contacto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+    // La página está en GitHub Pages; los envíos los recibe el proyecto lumsto-web de Vercel.
+    fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (r) {
         if (!r.ok) throw new Error(r.j.error || '');

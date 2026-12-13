@@ -1,4 +1,5 @@
 // Formulario de contacto de lumsto.com.
+// La página sigue en GitHub Pages; este proyecto de Vercel (lumsto-web) solo recibe los envíos.
 // Recibe nombre, mail, empresa y mensaje, y manda un aviso a soporte@lumsto.com por Resend
 // (desde mail.lumsto.app, el mismo dominio que usa la app). No guarda nada.
 //
@@ -14,11 +15,27 @@
 const LIMITE_POR_IP = 5; // envíos por hora y por dirección, en cada instancia
 const porIp = new Map();
 
-function responder(estado, cuerpo) {
-  return new Response(JSON.stringify(cuerpo), {
-    status: estado,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
+// Solo se aceptan envíos desde la página de Lumsto.
+const ORIGENES = new Set(['https://lumsto.com', 'https://www.lumsto.com']);
+if (process.env.CONTACTO_ORIGEN_PRUEBA) ORIGENES.add(process.env.CONTACTO_ORIGEN_PRUEBA);
+
+function cabeceras(origen) {
+  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' };
+  if (ORIGENES.has(origen)) {
+    h['Access-Control-Allow-Origin'] = origen;
+    h['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Content-Type';
+    h['Access-Control-Max-Age'] = '86400';
+  }
+  return h;
+}
+
+function responder(estado, cuerpo, origen) {
+  return new Response(JSON.stringify(cuerpo), { status: estado, headers: cabeceras(origen) });
+}
+
+export function OPTIONS(request) {
+  return new Response(null, { status: 204, headers: cabeceras(request.headers.get('origin') || '') });
 }
 
 function limpiar(valor, largo) {
@@ -39,21 +56,19 @@ function superaLimite(ip) {
 }
 
 export async function POST(request) {
-  // Solo desde la propia página.
-  const origen = request.headers.get('origin');
-  const host = request.headers.get('host');
-  if (!origen || !host || new URL(origen).host !== host) {
-    return responder(403, { error: 'No pudimos enviar tus datos.' });
+  const origen = request.headers.get('origin') || '';
+  if (!ORIGENES.has(origen)) {
+    return responder(403, { error: 'No pudimos enviar tus datos.' }, origen);
   }
 
   const texto = await request.text();
-  if (texto.length > 10_000) return responder(413, { error: 'El mensaje es demasiado largo.' });
+  if (texto.length > 10_000) return responder(413, { error: 'El mensaje es demasiado largo.' }, origen);
 
   let datos;
   try {
     datos = JSON.parse(texto);
   } catch {
-    return responder(400, { error: 'No pudimos enviar tus datos.' });
+    return responder(400, { error: 'No pudimos enviar tus datos.' }, origen);
   }
 
   // Robots: completan el campo oculto o envían en menos de 3 segundos (o con una página de hace más de un día). Se les contesta que
@@ -61,7 +76,7 @@ export async function POST(request) {
   const cargada = Number(datos.t);
   const espera = Date.now() - cargada;
   if (limpiar(datos.sitio, 200) !== '' || !cargada || espera < 3000 || espera > 86_400_000) {
-    return responder(200, { ok: true });
+    return responder(200, { ok: true }, origen);
   }
 
   const nombre = unaLinea(limpiar(datos.nombre, 100));
@@ -70,18 +85,18 @@ export async function POST(request) {
   const mensaje = limpiar(datos.mensaje, 2000);
 
   if (!nombre || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return responder(400, { error: 'Completa tu nombre y un mail válido.' });
+    return responder(400, { error: 'Completa tu nombre y un mail válido.' }, origen);
   }
 
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'sin-ip';
   if (superaLimite(ip)) {
-    return responder(429, { error: 'Ya recibimos varios envíos desde tu conexión. Prueba más tarde o escríbenos a soporte@lumsto.com.' });
+    return responder(429, { error: 'Ya recibimos varios envíos desde tu conexión. Prueba más tarde o escríbenos a soporte@lumsto.com.' }, origen);
   }
 
   const clave = process.env.RESEND_API_KEY;
   if (!clave) {
     console.error('Falta RESEND_API_KEY');
-    return responder(500, { error: 'No pudimos enviar tus datos. Escríbenos a soporte@lumsto.com.' });
+    return responder(500, { error: 'No pudimos enviar tus datos. Escríbenos a soporte@lumsto.com.' }, origen);
   }
 
   const cuerpo = [
@@ -111,8 +126,8 @@ export async function POST(request) {
 
   if (!r.ok) {
     console.error('Resend respondió', r.status, await r.text().catch(() => ''));
-    return responder(502, { error: 'No pudimos enviar tus datos. Prueba de nuevo o escríbenos a soporte@lumsto.com.' });
+    return responder(502, { error: 'No pudimos enviar tus datos. Prueba de nuevo o escríbenos a soporte@lumsto.com.' }, origen);
   }
 
-  return responder(200, { ok: true });
+  return responder(200, { ok: true }, origen);
 }
