@@ -1,11 +1,11 @@
 // Formulario de contacto de lumsto.com.
 // La página sigue en GitHub Pages; este proyecto de Vercel (lumsto-web) solo recibe los envíos.
-// Recibe nombre, mail, empresa y mensaje, y manda un aviso a soporte@lumsto.com por Resend
+// Recibe nombre, mail, empresa y mensaje, y manda un aviso a contacto@lumsto.com por Resend
 // (desde mail.lumsto.app, el mismo dominio que usa la app). No guarda nada.
 //
 // Variables en Vercel (proyecto lumsto-web):
 //   RESEND_API_KEY   clave de Resend solo para mandar, limitada al dominio mail.lumsto.app
-//   CONTACTO_PARA    a quién llega el aviso (por defecto soporte@lumsto.com)
+//   CONTACTO_PARA    a quién llega el aviso (por defecto contacto@lumsto.com)
 //   CONTACTO_DESDE   remitente (por defecto "Web de Lumsto <web@mail.lumsto.app>")
 //
 // Cuidado: el plan gratis de Resend tiene un tope diario que comparte con los mails de ingreso
@@ -123,13 +123,13 @@ export async function POST(request) {
 
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'sin-ip';
   if (superaLimite(ip)) {
-    return responder(429, { error: 'Ya recibimos varios envíos desde tu conexión. Prueba más tarde o escríbenos a soporte@lumsto.com.' }, origen);
+    return responder(429, { error: 'Ya recibimos varios envíos desde tu conexión. Prueba más tarde o escríbenos a contacto@lumsto.com.' }, origen);
   }
 
   const clave = process.env.RESEND_API_KEY;
   if (!clave) {
     console.error('Falta RESEND_API_KEY');
-    return responder(500, { error: 'No pudimos enviar tus datos. Escríbenos a soporte@lumsto.com.' }, origen);
+    return responder(500, { error: 'No pudimos enviar tus datos. Escríbenos a contacto@lumsto.com.' }, origen);
   }
 
   const cuerpo = [
@@ -151,7 +151,7 @@ export async function POST(request) {
     headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: process.env.CONTACTO_DESDE || 'Web de Lumsto <web@mail.lumsto.app>',
-      to: [process.env.CONTACTO_PARA || 'soporte@lumsto.com'],
+      to: [process.env.CONTACTO_PARA || 'contacto@lumsto.com'],
       reply_to: email,
       subject: `Contacto desde lumsto.com: ${nombre}${empresa ? ` (${empresa})` : ''}`,
       text: cuerpo,
@@ -160,7 +160,7 @@ export async function POST(request) {
 
   if (!r.ok) {
     console.error('Resend respondió', r.status, await r.text().catch(() => ''));
-    return responder(502, { error: 'No pudimos enviar tus datos. Prueba de nuevo o escríbenos a soporte@lumsto.com.' }, origen);
+    return responder(502, { error: 'No pudimos enviar tus datos. Prueba de nuevo o escríbenos a contacto@lumsto.com.' }, origen);
   }
 
   return responder(200, { ok: true }, origen);
