@@ -34,6 +34,24 @@ function responder(estado, cuerpo, origen) {
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: cabeceras(origen) });
 }
 
+// Reglas de cada campo. Son las mismas que revisa la página (index.html): si cambian acá, cambiarlas allá.
+function esMail(v) {
+  const m = /^([A-Za-z0-9._%+-]+)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24})$/.exec(v);
+  if (!m || v.length > 200) return false;
+  const local = m[1];
+  return local.length <= 64 && !local.startsWith('.') && !local.endsWith('.') && !local.includes('..');
+}
+
+function revisar({ nombre, email, empresa, mensaje }) {
+  if (!nombre) return 'Escribe tu nombre.';
+  if (!/^[\p{L}][\p{L}\p{M}' .-]*$/u.test(nombre) || (nombre.match(/\p{L}/gu) || []).length < 2) return 'Escribe tu nombre solo con letras.';
+  if (!email) return 'Escribe tu mail.';
+  if (!esMail(email)) return 'Escribe un mail válido, por ejemplo nombre@empresa.com.';
+  if (empresa && (empresa.length < 2 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,&'()\/+-]*$/u.test(empresa))) return 'Revisa el nombre de la empresa: letras, números y signos comunes.';
+  if (mensaje.length > 2000) return 'El mensaje puede tener hasta 2000 caracteres.';
+  return '';
+}
+
 export function OPTIONS(request) {
   return new Response(null, { status: 204, headers: cabeceras(request.headers.get('origin') || '') });
 }
@@ -84,9 +102,8 @@ export async function POST(request) {
   const empresa = unaLinea(limpiar(datos.empresa, 150));
   const mensaje = limpiar(datos.mensaje, 2000);
 
-  if (!nombre || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return responder(400, { error: 'Completa tu nombre y un mail válido.' }, origen);
-  }
+  const error = revisar({ nombre, email, empresa, mensaje });
+  if (error) return responder(400, { error }, origen);
 
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'sin-ip';
   if (superaLimite(ip)) {

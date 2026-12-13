@@ -102,6 +102,9 @@
   .campos input:focus, .campos textarea:focus { outline: 2px solid var(--ambar); outline-offset: 0; border-color: var(--ambar); }
   .campos input[aria-invalid="true"] { border-color: var(--ambar); outline: 2px solid var(--ambar); }
   .trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .error-campo { font-weight: 400; font-size: 14px; min-height: 0; }
+  .error-campo:not(:empty)::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ambar); margin-right: 8px; vertical-align: middle; }
+  .campos textarea[aria-invalid="true"] { border-color: var(--ambar); outline: 2px solid var(--ambar); }
   .aviso { font-size: 14px; opacity: .8; margin: 0 0 24px; }
   .formulario button { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
   .formulario button[disabled] { opacity: .6; cursor: default; }
@@ -173,21 +176,25 @@
   <section class="cierre" id="contacto">
     <div class="contenedor">
       <div class="acento"></div>
-      <h2>Estamos armando la primera versión.</h2>
-      <p>La estamos construyendo junto a empresas que quieren dejar de perseguir números. Si quieres verla o sumarte a la prueba, déjanos tus datos y te escribimos.</p>
+      <h2>Hablemos.</h2>
+      <p>Si quieres saber cómo Lumsto puede ayudarte, déjanos tus datos y te contactaremos.</p>
       <form class="formulario" id="formulario" action="https://lumsto-web.vercel.app/api/contacto" method="post" novalidate>
         <div class="campos">
           <label>Nombre
-            <input name="nombre" type="text" autocomplete="name" maxlength="100" required>
+            <input name="nombre" type="text" autocomplete="name" maxlength="100" required aria-describedby="error-nombre">
+            <span class="error-campo" id="error-nombre"></span>
           </label>
           <label>Mail
-            <input name="email" type="email" autocomplete="email" maxlength="200" required>
+            <input name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required aria-describedby="error-email">
+            <span class="error-campo" id="error-email"></span>
           </label>
           <label><span>Empresa <span class="opcional">(opcional)</span></span>
-            <input name="empresa" type="text" autocomplete="organization" maxlength="150">
+            <input name="empresa" type="text" autocomplete="organization" maxlength="150" aria-describedby="error-empresa">
+            <span class="error-campo" id="error-empresa"></span>
           </label>
           <label class="ancho"><span>Mensaje <span class="opcional">(opcional)</span></span>
-            <textarea name="mensaje" rows="4" maxlength="2000"></textarea>
+            <textarea name="mensaje" rows="4" maxlength="2000" aria-describedby="error-mensaje"></textarea>
+            <span class="error-campo" id="error-mensaje"></span>
           </label>
           <!-- Trampa para robots: las personas no ven este campo. -->
           <label class="trampa" aria-hidden="true">No completar
@@ -201,7 +208,7 @@
       </form>
       <div class="gracias" id="gracias" hidden tabindex="-1">
         <h3>Gracias, ya recibimos tus datos.</h3>
-        <p>Te escribimos pronto.</p>
+        <p>Te contactaremos pronto.</p>
       </div>
     </div>
   </section>
@@ -220,18 +227,54 @@
   var estado = document.getElementById('estado');
   var boton = form.querySelector('button');
   form.t.value = String(Date.now());
+  // Reglas de cada campo. Son las mismas que revisa api/contacto.js: si cambian acá, cambiarlas allá.
+  var reglas = {
+    nombre: function (v) {
+      if (!v) return 'Escribe tu nombre.';
+      if (!/^[\p{L}][\p{L}\p{M}' .-]*$/u.test(v) || (v.match(/\p{L}/gu) || []).length < 2) return 'Escribe tu nombre solo con letras.';
+      return '';
+    },
+    email: function (v) {
+      if (!v) return 'Escribe tu mail.';
+      if (!esMail(v)) return 'Escribe un mail válido, por ejemplo nombre@empresa.com.';
+      return '';
+    },
+    empresa: function (v) {
+      if (!v) return '';
+      if (v.length < 2 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,&'()\/+-]*$/u.test(v)) return 'Revisa el nombre de la empresa: letras, números y signos comunes.';
+      return '';
+    },
+    mensaje: function (v) {
+      if (v.length > 2000) return 'El mensaje puede tener hasta 2000 caracteres.';
+      return '';
+    }
+  };
+  function esMail(v) {
+    var m = /^([A-Za-z0-9._%+-]+)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24})$/.exec(v);
+    if (!m || v.length > 200) return false;
+    var local = m[1];
+    return local.length <= 64 && local[0] !== '.' && local[local.length - 1] !== '.' && local.indexOf('..') === -1;
+  }
+  function revisar(nombre) {
+    var c = form[nombre];
+    var error = reglas[nombre](c.value.trim());
+    c.setAttribute('aria-invalid', error ? 'true' : 'false');
+    document.getElementById('error-' + nombre).textContent = error;
+    return error;
+  }
+  Object.keys(reglas).forEach(function (n) {
+    var c = form[n];
+    c.addEventListener('blur', function () { if (c.value.trim() !== '' || c.getAttribute('aria-invalid') === 'true') revisar(n); });
+    c.addEventListener('input', function () { if (c.getAttribute('aria-invalid') === 'true') revisar(n); });
+  });
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     estado.textContent = '';
-    var faltan = [];
-    [form.nombre, form.email].forEach(function (c) {
-      var ok = c.value.trim() !== '' && (c.type !== 'email' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.value.trim()));
-      c.setAttribute('aria-invalid', ok ? 'false' : 'true');
-      if (!ok) faltan.push(c);
-    });
-    if (faltan.length) {
-      estado.textContent = 'Completa tu nombre y un mail válido.';
-      faltan[0].focus();
+    var conError = Object.keys(reglas).filter(function (n) { return revisar(n); });
+    if (conError.length) {
+      estado.textContent = 'Revisa los datos marcados.';
+      form[conError[0]].focus();
       return;
     }
     boton.disabled = true;
